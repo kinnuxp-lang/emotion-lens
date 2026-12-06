@@ -129,8 +129,14 @@ jobs:
             adb install -r -g EmotionLens.apk
             adb logcat -c
             adb shell am start -W -n com.emotionlens.app/.MainActivity
-            sleep 40
+            sleep 35
+            adb exec-out screencap -p > screen1.png
+            adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" > top1.txt || true
+            adb shell am force-stop com.emotionlens.app
+            adb shell am start -W -n com.emotionlens.app/.MainActivity
+            sleep 35
             adb exec-out screencap -p > screen.png
+            adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" > top.txt || true
             adb logcat -d > logcat.txt
             adb shell pidof com.emotionlens.app > pid.txt || echo "NOT RUNNING" > pid.txt
 
@@ -140,8 +146,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir out
-          cp screen.png pid.txt out/ 2>/dev/null || true
-          grep -E "EmotionLens|AndroidRuntime|FATAL|mediapipe|MediaPipe|tflite|Camera" logcat.txt | tail -200 > out/app-log.txt 2>/dev/null || true
+          cp screen.png screen1.png pid.txt top.txt top1.txt out/ 2>/dev/null || true
+          grep -E "EmotionLens|AndroidRuntime|FATAL|mediapipe|MediaPipe|tflite| F | E DEBUG|libc|Abort|tombstone" logcat.txt | grep -v "Camera3\|CameraLatency" | tail -400 > out/app-log.txt 2>/dev/null || true
           cd out
           git init -q -b ci-results
           git config user.name "github-actions"
@@ -151,4 +157,4 @@ jobs:
           gh auth setup-git
           git push -q -f "https://github.com/${{ github.repository }}.git" ci-results
           cd ..
-          if grep -q "NOT RUNNING" out/pid.txt; then echo "App is not running (crashed?)"; exit 1; fi
+          if ! grep -q "emotionlens" out/top.txt; then echo "App is not on screen (crashed?)"; exit 1; fi

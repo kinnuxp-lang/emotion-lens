@@ -32,6 +32,9 @@ class FrameAnalyzer(
         private const val TAG = "EmotionLens"
         private const val FACE_MODEL = "face_landmarker.task"
         private const val POSE_MODEL = "pose_landmarker_full.task"
+        private const val PREFS = "emotion_lens"
+        private const val KEY_GPU_PENDING = "gpu_attempt_pending"
+        private const val KEY_GPU_DISABLED = "gpu_disabled"
     }
 
     @Volatile var isFrontCamera = false
@@ -40,7 +43,11 @@ class FrameAnalyzer(
     private var faceLandmarker: FaceLandmarker? = null
     private var poseLandmarker: PoseLandmarker? = null
     private var usingGpu = false
+    private var gpuConfirmed = false
     private var lastTimestamp = 0L
+
+    // Remembers if the graphics chip (GPU) crashed the app, so the next start uses the CPU.
+    private val prefs = appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     private val faceEstimator = FaceEmotionEstimator()
     private val bodyEstimator = BodyLanguageEstimator()
@@ -49,7 +56,16 @@ class FrameAnalyzer(
     @Volatile private var resetRequested = false
 
     init {
-        createLandmarkers(preferGpu = true)
+        if (prefs.getBoolean(KEY_GPU_PENDING, false)) {
+            // The last GPU start never finished: it probably crashed. Stay on the CPU from now on.
+            Log.w(TAG, "Previous GPU start did not complete; using CPU")
+            disableGpu()
+        }
+        createLandmarkers(preferGpu = !prefs.getBoolean(KEY_GPU_DISABLED, false))
+    }
+
+    private fun disableGpu() {
+        prefs.edit().putBoolean(KEY_GPU_DISABLED, true).putBoolean(KEY_GPU_PENDING, false).commit()
     }
 
     /** Learn the current face as "neutral" (takes ~20 frames). */
@@ -66,12 +82,14 @@ class FrameAnalyzer(
         closeLandmarkers()
         if (preferGpu) {
             try {
+                prefs.edit().putBoolean(KEY_GPU_PENDING, true).commit()
                 build(Delegate.GPU)
                 usingGpu = true
                 Log.i(TAG, "Models loaded on GPU")
                 return
             } catch (e: Throwable) {
                 Log.w(TAG, "GPU not available, falling back to CPU", e)
+                disableGpu()
                 closeLandmarkers()
             }
         }
@@ -169,6 +187,7 @@ class FrameAnalyzer(
         } catch (e: Throwable) {
             Log.e(TAG, "Detection failed (gpu=$usingGpu)", e)
             if (usingGpu) {
+                disableGpu()
                 createLandmarkers(preferGpu = false)
             } else {
                 onError("Analysis failed: ${e.message}")
@@ -180,6 +199,11 @@ class FrameAnalyzer(
         if (results == null) return
         val (faceResult, poseResult) = results
         val elapsed = SystemClock.uptimeMillis() - start
+        if (usingGpu && !gpuConfirmed) {
+            gpuConfirmed = true
+            prefs.edit().putBoolean(KEY_GPU_PENDING, false).apply()
+            Log.i(TAG, "GPU confirmed working")
+        }
 
         val w = bitmap.width.toFloat()
         val h = bitmap.height.toFloat()
