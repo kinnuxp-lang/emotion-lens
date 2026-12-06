@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Emotion Lens</string>
+    <string name="face_title">FACE</string>
+    <string name="body_title">BODY LANGUAGE</string>
+    <string name="loading">Starting camera and AI models…</string>
+    <string name="no_face">No face found. Point the camera at someone\'s face (within about 2 m).</string>
+    <string name="no_body">No body found. Show the shoulders and arms.</string>
+    <string name="no_person">Looking for a person…</string>
+    <string name="flip">Flip</string>
+    <string name="info_button">Info</string>
+    <string name="set_neutral">Set neutral face</string>
+    <string name="neutral_set">· neutral set</string>
+    <string name="calibrate_toast">Keep a relaxed, neutral face for 2 seconds…</string>
+    <string name="calibrated_toast">Neutral face saved</string>
+    <string name="calibrating">Learning neutral face… keep still.</string>
+    <string name="camera_error">Could not start the camera.</string>
+    <string name="permission_needed">Camera permission is needed. Tap here to allow it.</string>
+    <string name="perf_format">%1$s · %2$d ms %3$s</string>
+    <string name="info_title">How to read the numbers</string>
+    <string name="info_text">FACE: percentages show how closely the facial expression matches the typical look of each emotion (smile, raised brows, frown, wrinkled nose…).\n\nBODY LANGUAGE: percentages come from posture and movement: crossed arms, hands on hips, raised arms, hand on face, head down, shoulders up, and how restless the person is.\n\nThese are estimates of what the face and body are showing, not a reading of someone\'s mind. A polite smile can look happy, and crossed arms may just mean the person is cold.\n\nTips:\n• Good light, face the camera, within about 2 m for the face.\n• Step back so shoulders and arms are visible for body language.\n• Tap \"Set neutral face\" while the person keeps a relaxed face to tune it to them.\n• Everything runs on the phone; no images leave the device.</string>
+</resources>

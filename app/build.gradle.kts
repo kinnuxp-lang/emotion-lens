@@ -1,0 +1,86 @@
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+}
+
+val buildNumber = (System.getenv("BUILD_NUMBER") ?: "1").toInt()
+
+android {
+    namespace = "com.emotionlens.app"
+    compileSdk = 35
+
+    defaultConfig {
+        applicationId = "com.emotionlens.app"
+        minSdk = 26
+        targetSdk = 35
+        versionCode = buildNumber
+        versionName = "1.0.$buildNumber"
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = "17"
+    }
+
+    // MediaPipe reads its model files straight out of the APK, so keep them uncompressed.
+    androidResources {
+        noCompress.add("task")
+    }
+}
+
+dependencies {
+    val camerax = "1.4.1"
+    implementation("androidx.core:core-ktx:1.13.1")
+    implementation("androidx.activity:activity-ktx:1.9.3")
+    implementation("androidx.camera:camera-core:$camerax")
+    implementation("androidx.camera:camera-camera2:$camerax")
+    implementation("androidx.camera:camera-lifecycle:$camerax")
+    implementation("androidx.camera:camera-view:$camerax")
+    implementation("com.google.mediapipe:tasks-vision:0.10.21")
+
+    testImplementation("junit:junit:4.13.2")
+}
+
+// ---------------------------------------------------------------------------
+// Download Google's MediaPipe models (face + body) into the app the first time
+// the project is built, so they don't have to be stored in the repository.
+// ---------------------------------------------------------------------------
+val assetsDir = layout.projectDirectory.dir("src/main/assets").asFile
+val models = mapOf(
+    "face_landmarker.task" to
+        "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
+    "pose_landmarker_full.task" to
+        "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task",
+)
+
+val downloadModels by tasks.registering {
+    description = "Downloads the MediaPipe face and pose models into src/main/assets"
+    doLast {
+        assetsDir.mkdirs()
+        models.forEach { (name, url) ->
+            val target = File(assetsDir, name)
+            if (!target.exists() || target.length() == 0L) {
+                logger.lifecycle("Downloading $name ...")
+                val tmp = File(assetsDir, "$name.part")
+                java.net.URI(url).toURL().openStream().use { input ->
+                    tmp.outputStream().use { output -> input.copyTo(output) }
+                }
+                tmp.renameTo(target)
+            }
+        }
+    }
+}
+
+tasks.matching { it.name == "preBuild" }.configureEach {
+    dependsOn(downloadModels)
+}
