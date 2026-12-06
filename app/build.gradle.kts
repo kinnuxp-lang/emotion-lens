@@ -1,3 +1,5 @@
+import java.net.URI
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -72,7 +74,7 @@ val downloadModels by tasks.registering {
             if (!target.exists() || target.length() == 0L) {
                 logger.lifecycle("Downloading $name ...")
                 val tmp = File(assetsDir, "$name.part")
-                java.net.URI(url).toURL().openStream().use { input ->
+                URI(url).toURL().openStream().use { input ->
                     tmp.outputStream().use { output -> input.copyTo(output) }
                 }
                 tmp.renameTo(target)
