@@ -1,0 +1,176 @@
+12-06 14:07:54.911  1941  2186 W SearchServiceCore: Abort, client detached.
+12-06 14:07:55.219  1941  2186 W SearchServiceCore: Abort, client detached.
+12-06 14:07:55.300  1941  2238 D StrictMode: 	at libcore.io.BlockGuardOs.open(BlockGuardOs.java:249)
+12-06 14:07:55.300  1941  2238 D StrictMode: 	at libcore.io.ForwardingOs.open(ForwardingOs.java:166)
+12-06 14:07:55.300  1941  2238 D StrictMode: 	at libcore.io.IoBridge.open(IoBridge.java:478)
+12-06 14:07:55.300  1941  2238 D StrictMode: 	at libcore.io.BlockGuardOs.fstat(BlockGuardOs.java:174)
+12-06 14:07:55.300  1941  2238 D StrictMode: 	at libcore.io.ForwardingOs.fstat(ForwardingOs.java:106)
+12-06 14:07:55.300  1941  2238 D StrictMode: 	at libcore.io.IoBridge.open(IoBridge.java:481)
+12-06 14:07:55.301  1941  2238 D StrictMode: 	at libcore.io.BlockGuardOs.read(BlockGuardOs.java:304)
+12-06 14:07:55.301  1941  2238 D StrictMode: 	at libcore.io.ForwardingOs.read(ForwardingOs.java:176)
+12-06 14:07:55.301  1941  2238 D StrictMode: 	at libcore.io.IoBridge.read(IoBridge.java:509)
+12-06 14:07:56.901   417   417 E libc    : The property "ro.build.fingerprint" has a value with length 92 that is too large for __system_property_get()/__system_property_read(); use __system_property_read_callback() instead.
+12-06 14:07:57.179  1941  2503 I tflite  : Initialized TensorFlow Lite runtime.
+12-06 14:07:57.727   713  2796 E BackupHelper: 	at libcore.io.IoBridge.open(IoBridge.java:492)
+12-06 14:07:57.727   713  2796 E BackupHelper: 	at libcore.io.Linux.open(Native Method)
+12-06 14:07:57.727   713  2796 E BackupHelper: 	at libcore.io.ForwardingOs.open(ForwardingOs.java:166)
+12-06 14:07:57.727   713  2796 E BackupHelper: 	at libcore.io.BlockGuardOs.open(BlockGuardOs.java:254)
+12-06 14:07:57.727   713  2796 E BackupHelper: 	at libcore.io.ForwardingOs.open(ForwardingOs.java:166)
+12-06 14:07:57.727   713  2796 E BackupHelper: 	at libcore.io.IoBridge.open(IoBridge.java:478)
+12-06 14:07:59.268   493   639 W FileUtils: 	at libcore.io.Linux.chmod(Native Method)
+12-06 14:07:59.268   493   639 W FileUtils: 	at libcore.io.ForwardingOs.chmod(ForwardingOs.java:85)
+12-06 14:07:59.268   493   639 W FileUtils: 	at libcore.io.BlockGuardOs.chmod(BlockGuardOs.java:80)
+12-06 14:07:59.864  1941  2186 W SearchServiceCore: Abort, client detached.
+12-06 14:08:00.052   296   354 E libc    : Access denied finding property "persist.camera.profiler.open_close"
+12-06 14:08:00.430   296  3126 E libc    : Access denied finding property "persist.camera.hdrplus.disable"
+12-06 14:08:00.740  2816  2908 E libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-06 14:08:00.740  2816  2908 E libc    : Access denied finding property "service.adb.tls.port"
+12-06 14:08:01.262  2911  2945 E BugleRcsEngine: 	at libcore.io.IoBridge.open(IoBridge.java:492)
+12-06 14:08:01.262  2911  2945 E BugleRcsEngine: 	at libcore.io.Linux.open(Native Method)
+12-06 14:08:01.262  2911  2945 E BugleRcsEngine: 	at libcore.io.ForwardingOs.open(ForwardingOs.java:166)
+12-06 14:08:01.262  2911  2945 E BugleRcsEngine: 	at libcore.io.BlockGuardOs.open(BlockGuardOs.java:254)
+12-06 14:08:01.262  2911  2945 E BugleRcsEngine: 	at libcore.io.ForwardingOs.open(ForwardingOs.java:166)
+12-06 14:08:01.262  2911  2945 E BugleRcsEngine: 	at libcore.io.IoBridge.open(IoBridge.java:478)
+12-06 14:08:03.729  2816  2908 E libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-06 14:08:03.729  2816  2908 E libc    : Access denied finding property "service.adb.tls.port"
+12-06 14:08:03.762   417   417 E libc    : The property "ro.build.fingerprint" has a value with length 92 that is too large for __system_property_get()/__system_property_read(); use __system_property_read_callback() instead.
+12-06 14:08:05.108  2816  2908 E libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-06 14:08:05.108  2816  2908 E libc    : Access denied finding property "service.adb.tls.port"
+12-06 14:08:05.759  2971  3560 I tflite  : Initialized TensorFlow Lite runtime.
+12-06 14:08:05.931  2971  3560 I tflite  : Replacing 164 out of 164 node(s) with delegate (unknown) node, yielding 1 partitions for the whole graph.
+12-06 14:08:06.077  2971  3560 I tflite  : Replacing 164 out of 164 node(s) with delegate (unknown) node, yielding 1 partitions for the whole graph.
+12-06 14:08:06.118  2971  3560 I tflite  : Failed to load OpenCL library with dlopen: dlopen failed: library "libvndksupport.so" not found. Trying ICD loader.
+12-06 14:08:06.182  2971  3062 E native  : Calculator::Open() for node "mediapipe_tasks_vision_face_landmarker_facelandmarkergraph__mediapipe_tasks_vision_face_detector_facedetectorgraph__mediapipe_tasks_core_inferencesubgraph__inferencecalculator__mediapipe_tasks_vision_face_landmarker_facelandmarkergraph__mediapipe_tasks_vision_face_detector_facedetectorgraph__mediapipe_tasks_core_inferencesubgraph__InferenceCalculator" failed: [GL_INVALID_ENUM]: An unacceptable value is specified for an enumerated argument.
+12-06 14:08:06.184  2971  3062 W EmotionLens: GPU not available, falling back to CPU
+12-06 14:08:06.184  2971  3062 W EmotionLens: com.google.mediapipe.framework.MediaPipeException: internal: CalculatorGraph::Run() failed: 
+12-06 14:08:06.184  2971  3062 W EmotionLens: Calculator::Open() for node "mediapipe_tasks_vision_face_landmarker_facelandmarkergraph__mediapipe_tasks_vision_face_detector_facedetectorgraph__mediapipe_tasks_core_inferencesubgraph__inferencecalculator__mediapipe_tasks_vision_face_landmarker_facelandmarkergraph__mediapipe_tasks_vision_face_detector_facedetectorgraph__mediapipe_tasks_core_inferencesubgraph__InferenceCalculator" failed: [GL_INVALID_ENUM]: An unacceptable value is specified for an enumerated argument.
+12-06 14:08:06.184  2971  3062 W EmotionLens: 	at com.google.mediapipe.framework.Graph.nativeWaitUntilGraphIdle(Native Method)
+12-06 14:08:06.184  2971  3062 W EmotionLens: 	at com.google.mediapipe.framework.Graph.waitUntilGraphIdle(Graph.java:471)
+12-06 14:08:06.184  2971  3062 W EmotionLens: 	at com.google.mediapipe.tasks.core.TaskRunner.create(TaskRunner.java:74)
+12-06 14:08:06.184  2971  3062 W EmotionLens: 	at com.google.mediapipe.tasks.vision.facelandmarker.FaceLandmarker.createFromOptions(FaceLandmarker.java:217)
+12-06 14:08:06.184  2971  3062 W EmotionLens: 	at com.emotionlens.app.FrameAnalyzer.build(FrameAnalyzer.kt:118)
+12-06 14:08:06.184  2971  3062 W EmotionLens: 	at com.emotionlens.app.FrameAnalyzer.createLandmarkers(FrameAnalyzer.kt:86)
+12-06 14:08:06.184  2971  3062 W EmotionLens: 	at com.emotionlens.app.FrameAnalyzer.<init>(FrameAnalyzer.kt:64)
+12-06 14:08:06.184  2971  3062 W EmotionLens: 	at com.emotionlens.app.MainActivity.onCreate$lambda$10(MainActivity.kt:92)
+12-06 14:08:06.184  2971  3062 W EmotionLens: 	at com.emotionlens.app.MainActivity.$r8$lambda$nubDk0LROFkn9k1ynU0DUPF1yzQ(Unknown Source:0)
+12-06 14:08:06.184  2971  3062 W EmotionLens: 	at com.emotionlens.app.MainActivity$$ExternalSyntheticLambda10.run(D8$$SyntheticClass:0)
+12-06 14:08:06.184  2971  3062 W EmotionLens: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+12-06 14:08:06.184  2971  3062 W EmotionLens: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+12-06 14:08:06.184  2971  3062 W EmotionLens: 	at java.lang.Thread.run(Thread.java:923)
+12-06 14:08:06.549  2971  3633 E libc    : Access denied finding property "ro.hardware.chipname"
+12-06 14:08:06.569  2971  3633 I tflite  : Created TensorFlow Lite XNNPACK delegate for CPU.
+12-06 14:08:06.692  2971  3633 I tflite  : Replacing 164 out of 164 node(s) with delegate (TfLiteXNNPackDelegate) node, yielding 1 partitions for the whole graph.
+12-06 14:08:07.182  2971  3632 I tflite  : Replacing 471 out of 471 node(s) with delegate (TfLiteXNNPackDelegate) node, yielding 1 partitions for the whole graph.
+12-06 14:08:07.471  2816  2908 E libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-06 14:08:07.471  2816  2908 E libc    : Access denied finding property "service.adb.tls.port"
+12-06 14:08:07.543  2816  2897 E libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-06 14:08:07.543  2816  2897 E libc    : Access denied finding property "service.adb.tls.port"
+12-06 14:08:07.568  2971  3633 I tflite  : Replacing 177 out of 182 node(s) with delegate (TfLiteXNNPackDelegate) node, yielding 8 partitions for the whole graph.
+12-06 14:08:08.360  2816  3426 E libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-06 14:08:08.360  2816  3426 E libc    : Access denied finding property "service.adb.tls.port"
+12-06 14:08:08.689  2816  3672 E libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-06 14:08:08.689  2816  3672 E libc    : Access denied finding property "service.adb.tls.port"
+12-06 14:08:09.242  2911  3825 E BugleRcsEngine: 	at libcore.io.IoBridge.open(IoBridge.java:492)
+12-06 14:08:09.242  2911  3825 E BugleRcsEngine: 	at libcore.io.Linux.open(Native Method)
+12-06 14:08:09.242  2911  3825 E BugleRcsEngine: 	at libcore.io.ForwardingOs.open(ForwardingOs.java:166)
+12-06 14:08:09.242  2911  3825 E BugleRcsEngine: 	at libcore.io.BlockGuardOs.open(BlockGuardOs.java:254)
+12-06 14:08:09.242  2911  3825 E BugleRcsEngine: 	at libcore.io.ForwardingOs.open(ForwardingOs.java:166)
+12-06 14:08:09.242  2911  3825 E BugleRcsEngine: 	at libcore.io.IoBridge.open(IoBridge.java:478)
+12-06 14:08:10.292  2816  3426 E libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-06 14:08:10.292  2816  3426 E libc    : Access denied finding property "service.adb.tls.port"
+12-06 14:08:10.841  2971  3861 I tflite  : Replacing 291 out of 291 node(s) with delegate (TfLiteXNNPackDelegate) node, yielding 1 partitions for the whole graph.
+12-06 14:08:11.031  2816  3672 E libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-06 14:08:11.031  2816  3672 E libc    : Access denied finding property "service.adb.tls.port"
+12-06 14:08:11.566  2971  3861 I tflite  : Replacing 332 out of 332 node(s) with delegate (TfLiteXNNPackDelegate) node, yielding 1 partitions for the whole graph.
+12-06 14:08:11.819  2971  3062 I EmotionLens: Models loaded on CPU
+12-06 14:08:12.256  2971  3633 F ndk_translation: vendor/unbundled_google/libs/ndk_translation/intrinsics/intrinsics_impl_x86_64.cc:86: CHECK failed: 524288 == 0
+12-06 14:08:12.256  2971  3633 F libc    : Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 3633 (mediapipe/3633), pid 2971 (emotionlens.app)
+12-06 14:08:12.420  3988  3988 I crash_dump64: obtaining output fd from tombstoned, type: kDebuggerdTombstone
+12-06 14:08:12.433   279   279 I tombstoned: received crash request for pid 3633
+12-06 14:08:12.450  3988  3988 F DEBUG   : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+12-06 14:08:12.450  3988  3988 F DEBUG   : Build fingerprint: 'google/sdk_gphone_x86_64/generic_x86_64_arm64:11/RSR1.240422.006/12134477:userdebug/dev-keys'
+12-06 14:08:12.450  3988  3988 F DEBUG   : Revision: '0'
+12-06 14:08:12.450  3988  3988 F DEBUG   : ABI: 'x86_64'
+12-06 14:08:12.459  3988  3988 F DEBUG   : Timestamp: 2026-12-06 14:08:12+0000
+12-06 14:08:12.459  3988  3988 F DEBUG   : pid: 2971, tid: 3633, name: mediapipe/3633  >>> com.emotionlens.app <<<
+12-06 14:08:12.459  3988  3988 F DEBUG   : uid: 10167
+12-06 14:08:12.459  3988  3988 F DEBUG   : signal 6 (SIGABRT), code -1 (SI_QUEUE), fault addr --------
+12-06 14:08:12.459  3988  3988 F DEBUG   : Abort message: 'vendor/unbundled_google/libs/ndk_translation/intrinsics/intrinsics_impl_x86_64.cc:86: CHECK failed: 524288 == 0'
+12-06 14:08:12.459  3988  3988 F DEBUG   :     rax 0000000000000000  rbx 0000000000000b9b  rcx 00007fe5089e7298  rdx 0000000000000006
+12-06 14:08:12.459  3988  3988 F DEBUG   :     r8  0000000000000001  r9  0000000000000001  r10 00007fde0d9a4210  r11 0000000000000246
+12-06 14:08:12.459  3988  3988 F DEBUG   :     r12 00007fe26d161468  r13 00000000007fde17  r14 00007fde0d9a4208  r15 0000000000000e31
+12-06 14:08:12.459  3988  3988 F DEBUG   :     rdi 0000000000000b9b  rsi 0000000000000e31
+12-06 14:08:12.459  3988  3988 F DEBUG   :     rbp 00007fe38513e300  rsp 00007fde0d9a41f8  rip 00007fe5089e7298
+12-06 14:08:12.617  3988  3988 F DEBUG   : backtrace:
+12-06 14:08:12.617  3988  3988 F DEBUG   :       #00 pc 000000000005a298  /apex/com.android.runtime/lib64/bionic/libc.so (syscall+24) (BuildId: edf0af8d613e7bdf6a416ec8f4edeb0d)
+12-06 14:08:12.617  3988  3988 F DEBUG   :       #01 pc 000000000005d202  /apex/com.android.runtime/lib64/bionic/libc.so (abort+194) (BuildId: edf0af8d613e7bdf6a416ec8f4edeb0d)
+12-06 14:08:12.617  3988  3988 F DEBUG   :       #02 pc 0000000000634927  /apex/com.android.art/lib64/libart.so (art::Runtime::Abort(char const*)+2375) (BuildId: 7fbaf2a1a3317bd634b00eb90e32291e)
+12-06 14:08:12.617  3988  3988 F DEBUG   :       #03 pc 0000000000019cfc  /system/lib64/libbase.so (android::base::SetAborter(std::__1::function<void (char const*)>&&)::$_3::__invoke(char const*)+60) (BuildId: 7101d4565a51dea09dc23901546cbb64)
+12-06 14:08:12.617  3988  3988 F DEBUG   :       #04 pc 0000000000007e88  /system/lib64/liblog.so (__android_log_assert+376) (BuildId: fe04dbc8d214fc65da81cacaf867b284)
+12-06 14:08:12.617  3988  3988 F DEBUG   :       #05 pc 000000000016e385  /system/lib64/libndk_translation.so (ndk_translation::intrinsics::Arm64WriteToFpcr(unsigned long)+213) (BuildId: 8d5bb5ddeee9364830ea3d7d46ef98b9)
+12-06 14:08:12.617  3988  3988 F DEBUG   :       #06 pc 0000000000062f76  <anonymous:7fddff6ae000>
+12-06 14:08:13.700  2816  2836 E libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-06 14:08:13.700  2816  2836 E libc    : Access denied finding property "service.adb.tls.port"
+12-06 14:08:14.075   279   279 E tombstoned: Tombstone written to: /data/tombstones/tombstone_00
+12-06 14:08:14.077   493   541 I BootReceiver: Copying /data/tombstones/tombstone_00 to DropBox (SYSTEM_TOMBSTONE)
+12-06 14:08:14.603   296  3371 E libc    : Access denied finding property "persist.camera.profiler.open_close"
+12-06 14:08:14.605   286   286 I Zygote  : Process 2971 exited due to signal 6 (Aborted)
+12-06 14:08:17.549  2911  3673 E BugleRcsEngine: 	at libcore.io.IoBridge.open(IoBridge.java:492)
+12-06 14:08:17.549  2911  3673 E BugleRcsEngine: 	at libcore.io.Linux.open(Native Method)
+12-06 14:08:17.549  2911  3673 E BugleRcsEngine: 	at libcore.io.ForwardingOs.open(ForwardingOs.java:166)
+12-06 14:08:17.549  2911  3673 E BugleRcsEngine: 	at libcore.io.BlockGuardOs.open(BlockGuardOs.java:254)
+12-06 14:08:17.549  2911  3673 E BugleRcsEngine: 	at libcore.io.ForwardingOs.open(ForwardingOs.java:166)
+12-06 14:08:17.549  2911  3673 E BugleRcsEngine: 	at libcore.io.IoBridge.open(IoBridge.java:478)
+12-06 14:08:18.510  2816  4783 E libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-06 14:08:18.510  2816  4783 E libc    : Access denied finding property "service.adb.tls.port"
+12-06 14:08:19.245  2816  3794 E libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-06 14:08:19.245  2816  3794 E libc    : Access denied finding property "service.adb.tls.port"
+12-06 14:08:20.407  2816  3794 E libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-06 14:08:20.407  2816  3794 E libc    : Access denied finding property "service.adb.tls.port"
+12-06 14:08:27.813  2816  5405 E libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-06 14:08:27.813  2816  5405 E libc    : Access denied finding property "service.adb.tls.port"
+12-06 14:08:36.150   296  3371 E libc    : Access denied finding property "persist.camera.profiler.open_close"
+12-06 14:08:36.226  1941  2186 W SearchServiceCore: Abort, client detached.
+12-06 14:08:36.242   296  3371 E libc    : Access denied finding property "persist.camera.hdrplus.disable"
+12-06 14:08:37.434  5505  5578 I tflite  : Initialized TensorFlow Lite runtime.
+12-06 14:08:37.452  5505  5578 E libc    : Access denied finding property "ro.hardware.chipname"
+12-06 14:08:37.464  5505  5578 I tflite  : Created TensorFlow Lite XNNPACK delegate for CPU.
+12-06 14:08:37.486  5505  5578 I tflite  : Replacing 164 out of 164 node(s) with delegate (TfLiteXNNPackDelegate) node, yielding 1 partitions for the whole graph.
+12-06 14:08:37.588  5505  5578 I tflite  : Replacing 471 out of 471 node(s) with delegate (TfLiteXNNPackDelegate) node, yielding 1 partitions for the whole graph.
+12-06 14:08:37.679  5505  5578 I tflite  : Replacing 177 out of 182 node(s) with delegate (TfLiteXNNPackDelegate) node, yielding 8 partitions for the whole graph.
+12-06 14:08:38.403  5505  5581 I tflite  : Replacing 291 out of 291 node(s) with delegate (TfLiteXNNPackDelegate) node, yielding 1 partitions for the whole graph.
+12-06 14:08:38.621  5505  5582 I tflite  : Replacing 332 out of 332 node(s) with delegate (TfLiteXNNPackDelegate) node, yielding 1 partitions for the whole graph.
+12-06 14:08:38.716  5505  5544 I EmotionLens: Models loaded on CPU
+12-06 14:08:38.828  5505  5578 F ndk_translation: vendor/unbundled_google/libs/ndk_translation/intrinsics/intrinsics_impl_x86_64.cc:86: CHECK failed: 524288 == 0
+12-06 14:08:38.828  5505  5578 F libc    : Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 5578 (mediapipe/5578), pid 5505 (emotionlens.app)
+12-06 14:08:38.870  5588  5588 I crash_dump64: obtaining output fd from tombstoned, type: kDebuggerdTombstone
+12-06 14:08:38.874   279   279 I tombstoned: received crash request for pid 5578
+12-06 14:08:38.880  5588  5588 F DEBUG   : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+12-06 14:08:38.880  5588  5588 F DEBUG   : Build fingerprint: 'google/sdk_gphone_x86_64/generic_x86_64_arm64:11/RSR1.240422.006/12134477:userdebug/dev-keys'
+12-06 14:08:38.880  5588  5588 F DEBUG   : Revision: '0'
+12-06 14:08:38.880  5588  5588 F DEBUG   : ABI: 'x86_64'
+12-06 14:08:38.882  5588  5588 F DEBUG   : Timestamp: 2026-12-06 14:08:38+0000
+12-06 14:08:38.882  5588  5588 F DEBUG   : pid: 5505, tid: 5578, name: mediapipe/5578  >>> com.emotionlens.app <<<
+12-06 14:08:38.882  5588  5588 F DEBUG   : uid: 10167
+12-06 14:08:38.882  5588  5588 F DEBUG   : signal 6 (SIGABRT), code -1 (SI_QUEUE), fault addr --------
+12-06 14:08:38.882  5588  5588 F DEBUG   : Abort message: 'vendor/unbundled_google/libs/ndk_translation/intrinsics/intrinsics_impl_x86_64.cc:86: CHECK failed: 524288 == 0'
+12-06 14:08:38.882  5588  5588 F DEBUG   :     rax 0000000000000000  rbx 0000000000001581  rcx 00007fe5089e7298  rdx 0000000000000006
+12-06 14:08:38.882  5588  5588 F DEBUG   :     r8  0000000000000001  r9  0000000000000001  r10 00007fde133bf210  r11 0000000000000246
+12-06 14:08:38.882  5588  5588 F DEBUG   :     r12 00007fe26d161468  r13 00000000007fde17  r14 00007fde133bf208  r15 00000000000015ca
+12-06 14:08:38.882  5588  5588 F DEBUG   :     rdi 0000000000001581  rsi 00000000000015ca
+12-06 14:08:38.882  5588  5588 F DEBUG   :     rbp 00007fe38513e300  rsp 00007fde133bf1f8  rip 00007fe5089e7298
+12-06 14:08:38.957  5588  5588 F DEBUG   : backtrace:
+12-06 14:08:38.957  5588  5588 F DEBUG   :       #00 pc 000000000005a298  /apex/com.android.runtime/lib64/bionic/libc.so (syscall+24) (BuildId: edf0af8d613e7bdf6a416ec8f4edeb0d)
+12-06 14:08:38.957  5588  5588 F DEBUG   :       #01 pc 000000000005d202  /apex/com.android.runtime/lib64/bionic/libc.so (abort+194) (BuildId: edf0af8d613e7bdf6a416ec8f4edeb0d)
+12-06 14:08:38.957  5588  5588 F DEBUG   :       #02 pc 0000000000634927  /apex/com.android.art/lib64/libart.so (art::Runtime::Abort(char const*)+2375) (BuildId: 7fbaf2a1a3317bd634b00eb90e32291e)
+12-06 14:08:38.957  5588  5588 F DEBUG   :       #03 pc 0000000000019cfc  /system/lib64/libbase.so (android::base::SetAborter(std::__1::function<void (char const*)>&&)::$_3::__invoke(char const*)+60) (BuildId: 7101d4565a51dea09dc23901546cbb64)
+12-06 14:08:38.957  5588  5588 F DEBUG   :       #04 pc 0000000000007e88  /system/lib64/liblog.so (__android_log_assert+376) (BuildId: fe04dbc8d214fc65da81cacaf867b284)
+12-06 14:08:38.957  5588  5588 F DEBUG   :       #05 pc 000000000016e385  /system/lib64/libndk_translation.so (ndk_translation::intrinsics::Arm64WriteToFpcr(unsigned long)+213) (BuildId: 8d5bb5ddeee9364830ea3d7d46ef98b9)
+12-06 14:08:38.958  5588  5588 F DEBUG   :       #06 pc 00000000002e63be  <anonymous:7fde0e36b000>
+12-06 14:08:39.365   279   279 E tombstoned: Tombstone written to: /data/tombstones/tombstone_01
+12-06 14:08:39.367   493   541 I BootReceiver: Copying /data/tombstones/tombstone_01 to DropBox (SYSTEM_TOMBSTONE)
+12-06 14:08:39.703   286   286 I Zygote  : Process 5505 exited due to signal 6 (Aborted)
+12-06 14:08:39.779   296   354 E libc    : Access denied finding property "persist.camera.profiler.open_close"
+12-06 14:08:40.201   417   417 E libc    : The property "ro.build.fingerprint" has a value with length 92 that is too large for __system_property_get()/__system_property_read(); use __system_property_read_callback() instead.
+12-06 14:08:49.178  2816  5405 E libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-06 14:08:49.178  2816  5405 E libc    : Access denied finding property "service.adb.tls.port"
