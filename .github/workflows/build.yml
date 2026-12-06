@@ -1,0 +1,154 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # If a packed copy of the project (project.b64) was uploaded, unpack it into
+      # real files, save them to the repository, and build them.
+      - name: Unpack uploaded project files
+        run: |
+          if [ -f project.b64 ]; then
+            base64 -d project.b64 | tar -xJf -
+            git rm -q project.b64
+            git config user.name "github-actions"
+            git config user.email ""
+            git add -A
+            git reset -q -- .github || true
+            git commit -q -m "Unpack project files" && git push -q origin HEAD:main
+          fi
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      # Keep the same signing key between builds, so new versions install over old ones.
+      - name: Reuse signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: emotion-lens-debug-keystore-v1
+
+      - name: Run logic tests and build APK
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: gradle :app:testDebugUnitTest :app:assembleDebug --stacktrace 2>&1 | tee build.log
+
+      - name: Collect build info
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk EmotionLens.apk
+          BT=$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)
+          {
+            echo "APK size: $(du -h EmotionLens.apk | cut -f1)"
+            echo "--- native libraries ---"
+            unzip -l EmotionLens.apk | grep '\.so$' || true
+            echo "--- 16 KB page alignment check (build-tools $BT) ---"
+            "$ANDROID_HOME/build-tools/$BT/zipalign" -c -P 16 -v 4 EmotionLens.apk | grep -E '\.so|Verification' || true
+            echo "--- available tasks-vision versions ---"
+            curl -s https://dl.google.com/android/maven2/com/google/mediapipe/tasks-vision/maven-metadata.xml \
+              | grep -o '<version>[^<]*</version>' | tail -12 || true
+          } > build-info.txt 2>&1
+          cat build-info.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EmotionLens-apk
+          path: |
+            EmotionLens.apk
+            build-info.txt
+
+      - name: Publish download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v1.0.${{ github.run_number }}"
+          gh release create "$TAG" EmotionLens.apk \
+            --title "Emotion Lens $TAG" \
+            --notes "Download **EmotionLens.apk** below on your Android phone and open it to install." \
+            --latest
+
+      # Saves a short build report to the "ci-build" branch (handy for checking errors).
+      - name: Save build report
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p report
+          echo "run ${{ github.run_number }} (${{ job.status }}) commit ${{ github.sha }}" > report/status.txt
+          [ -f build.log ] && grep -nE "^e: |error:|FAILED|What went wrong|Exception|BUILD SUCCESSFUL|BUILD FAILED|tests completed" build.log | head -150 > report/errors.txt || true
+          [ -f build.log ] && tail -150 build.log > report/build-tail.txt || true
+          [ -f build-info.txt ] && cp build-info.txt report/ || true
+          cd report
+          git init -q -b ci-build
+          git config user.name "github-actions"
+          git config user.email ""
+          git add -A
+          git commit -q -m "Build report for run ${{ github.run_number }}"
+          gh auth setup-git
+          git push -q -f "https://github.com/${{ github.repository }}.git" ci-build
+
+  # Starts the app on an Android emulator to make sure it opens without crashing.
+  emulator-check:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: EmotionLens-apk
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Launch app on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          arch: x86_64
+          target: google_apis
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated -camera-front emulated
+          disable-animations: true
+          script: |
+            adb install -r -g EmotionLens.apk
+            adb logcat -c
+            adb shell am start -W -n com.emotionlens.app/.MainActivity
+            sleep 40
+            adb exec-out screencap -p > screen.png
+            adb logcat -d > logcat.txt
+            adb shell pidof com.emotionlens.app > pid.txt || echo "NOT RUNNING" > pid.txt
+
+      - name: Save results to the ci-results branch
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir out
+          cp screen.png pid.txt out/ 2>/dev/null || true
+          grep -E "EmotionLens|AndroidRuntime|FATAL|mediapipe|MediaPipe|tflite|Camera" logcat.txt | tail -200 > out/app-log.txt 2>/dev/null || true
+          cd out
+          git init -q -b ci-results
+          git config user.name "github-actions"
+          git config user.email ""
+          git add -A
+          git commit -q -m "Emulator check for run ${{ github.run_number }}"
+          gh auth setup-git
+          git push -q -f "https://github.com/${{ github.repository }}.git" ci-results
+          cd ..
+          if grep -q "NOT RUNNING" out/pid.txt; then echo "App is not running (crashed?)"; exit 1; fi
