@@ -17,6 +17,11 @@
     <string name="camera_error">Could not start the camera.</string>
     <string name="permission_needed">Camera permission is needed. Tap here to allow it.</string>
     <string name="perf_format">%1$s · %2$d ms %3$s</string>
+    <string name="crash_title">The app closed unexpectedly</string>
+    <string name="crash_intro">Sorry about that. Tap Copy and paste this report to Claude so the problem can be fixed.</string>
+    <string name="crash_copy">Copy</string>
+    <string name="crash_close">Close</string>
+    <string name="crash_copied">Report copied. Paste it in your chat with Claude.</string>
     <string name="info_title">How to read the numbers</string>
     <string name="info_text">FACE: percentages show how closely the facial expression matches the typical look of each emotion (smile, raised brows, frown, wrinkled nose…).\n\nBODY LANGUAGE: percentages come from posture and movement: crossed arms, hands on hips, raised arms, hand on face, head down, shoulders up, and how restless the person is.\n\nThese are estimates of what the face and body are showing, not a reading of someone\'s mind. A polite smile can look happy, and crossed arms may just mean the person is cold.\n\nTips:\n• Good light, face the camera, within about 2 m for the face.\n• Step back so shoulders and arms are visible for body language.\n• Tap \"Set neutral face\" while the person keeps a relaxed face to tune it to them.\n• Everything runs on the phone; no images leave the device.</string>
 </resources>

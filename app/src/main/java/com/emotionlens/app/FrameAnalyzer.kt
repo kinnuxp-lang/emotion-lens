@@ -7,13 +7,12 @@ import android.os.SystemClock
 import android.util.Log
 import androidx.camera.core.ImageProxy
 import com.google.mediapipe.framework.image.BitmapImageBuilder
+import com.google.mediapipe.framework.image.MPImage
 import com.google.mediapipe.tasks.core.BaseOptions
 import com.google.mediapipe.tasks.core.Delegate
 import com.google.mediapipe.tasks.vision.core.RunningMode
 import com.google.mediapipe.tasks.vision.facelandmarker.FaceLandmarker
-import com.google.mediapipe.tasks.vision.facelandmarker.FaceLandmarkerResult
 import com.google.mediapipe.tasks.vision.poselandmarker.PoseLandmarker
-import com.google.mediapipe.tasks.vision.poselandmarker.PoseLandmarkerResult
 import kotlin.math.max
 
 /**
@@ -22,6 +21,9 @@ import kotlin.math.max
  *  2. runs Google MediaPipe's face model (478 face points + 52 expression scores)
  *     and pose model (33 body points),
  *  3. turns those into emotion / body-language percentages.
+ *
+ * The models run on the phone's main processor (CPU), which works on every phone.
+ * If one model fails to load, the other one keeps working.
  */
 class FrameAnalyzer(
     context: Context,
@@ -32,9 +34,8 @@ class FrameAnalyzer(
         private const val TAG = "EmotionLens"
         private const val FACE_MODEL = "face_landmarker.task"
         private const val POSE_MODEL = "pose_landmarker_full.task"
-        private const val PREFS = "emotion_lens"
-        private const val KEY_GPU_PENDING = "gpu_attempt_pending"
-        private const val KEY_GPU_DISABLED = "gpu_disabled"
+        /** Frames at the start whose steps are noted for the crash report. */
+        private const val TRACED_FRAMES = 5
     }
 
     @Volatile var isFrontCamera = false
@@ -42,12 +43,9 @@ class FrameAnalyzer(
     private val appContext = context.applicationContext
     private var faceLandmarker: FaceLandmarker? = null
     private var poseLandmarker: PoseLandmarker? = null
-    private var usingGpu = false
-    private var gpuConfirmed = false
     private var lastTimestamp = 0L
-
-    // Remembers if the graphics chip (GPU) crashed the app, so the next start uses the CPU.
-    private val prefs = appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private var frameCount = 0
+    private var reportedError = false
 
     private val faceEstimator = FaceEmotionEstimator()
     private val bodyEstimator = BodyLanguageEstimator()
@@ -56,16 +54,12 @@ class FrameAnalyzer(
     @Volatile private var resetRequested = false
 
     init {
-        if (prefs.getBoolean(KEY_GPU_PENDING, false)) {
-            // The last GPU start never finished: it probably crashed. Stay on the CPU from now on.
-            Log.w(TAG, "Previous GPU start did not complete; using CPU")
-            disableGpu()
+        faceLandmarker = loadFace()
+        poseLandmarker = loadPose()
+        if (faceLandmarker == null && poseLandmarker == null) {
+            onError("Could not load the AI models.")
         }
-        createLandmarkers(preferGpu = !prefs.getBoolean(KEY_GPU_DISABLED, false))
-    }
-
-    private fun disableGpu() {
-        prefs.edit().putBoolean(KEY_GPU_DISABLED, true).putBoolean(KEY_GPU_PENDING, false).commit()
+        CrashReporter.setStage(appContext, "Models loaded, waiting for camera frames")
     }
 
     /** Learn the current face as "neutral" (takes ~20 frames). */
@@ -78,35 +72,11 @@ class FrameAnalyzer(
         resetRequested = true
     }
 
-    private fun createLandmarkers(preferGpu: Boolean) {
-        closeLandmarkers()
-        if (preferGpu) {
-            try {
-                prefs.edit().putBoolean(KEY_GPU_PENDING, true).commit()
-                build(Delegate.GPU)
-                usingGpu = true
-                Log.i(TAG, "Models loaded on GPU")
-                return
-            } catch (e: Throwable) {
-                Log.w(TAG, "GPU not available, falling back to CPU", e)
-                disableGpu()
-                closeLandmarkers()
-            }
-        }
-        try {
-            build(Delegate.CPU)
-            usingGpu = false
-            Log.i(TAG, "Models loaded on CPU")
-        } catch (e: Throwable) {
-            Log.e(TAG, "Could not load models", e)
-            onError("Could not load the AI models: ${e.message}")
-        }
-    }
-
-    private fun build(delegate: Delegate) {
-        val faceOptions = FaceLandmarker.FaceLandmarkerOptions.builder()
+    private fun loadFace(): FaceLandmarker? = try {
+        CrashReporter.setStage(appContext, "Loading face model")
+        val options = FaceLandmarker.FaceLandmarkerOptions.builder()
             .setBaseOptions(
-                BaseOptions.builder().setModelAssetPath(FACE_MODEL).setDelegate(delegate).build()
+                BaseOptions.builder().setModelAssetPath(FACE_MODEL).setDelegate(Delegate.CPU).build()
             )
             .setRunningMode(RunningMode.VIDEO)
             .setNumFaces(1)
@@ -115,11 +85,18 @@ class FrameAnalyzer(
             .setMinTrackingConfidence(0.5f)
             .setOutputFaceBlendshapes(true)
             .build()
-        faceLandmarker = FaceLandmarker.createFromOptions(appContext, faceOptions)
+        FaceLandmarker.createFromOptions(appContext, options).also { Log.i(TAG, "Face model loaded") }
+    } catch (e: Throwable) {
+        Log.e(TAG, "Could not load face model", e)
+        onError("Face model failed to load: ${e.message}")
+        null
+    }
 
-        val poseOptions = PoseLandmarker.PoseLandmarkerOptions.builder()
+    private fun loadPose(): PoseLandmarker? = try {
+        CrashReporter.setStage(appContext, "Loading body model")
+        val options = PoseLandmarker.PoseLandmarkerOptions.builder()
             .setBaseOptions(
-                BaseOptions.builder().setModelAssetPath(POSE_MODEL).setDelegate(delegate).build()
+                BaseOptions.builder().setModelAssetPath(POSE_MODEL).setDelegate(Delegate.CPU).build()
             )
             .setRunningMode(RunningMode.VIDEO)
             .setNumPoses(1)
@@ -127,17 +104,19 @@ class FrameAnalyzer(
             .setMinPosePresenceConfidence(0.5f)
             .setMinTrackingConfidence(0.5f)
             .build()
-        poseLandmarker = PoseLandmarker.createFromOptions(appContext, poseOptions)
+        PoseLandmarker.createFromOptions(appContext, options).also { Log.i(TAG, "Body model loaded") }
+    } catch (e: Throwable) {
+        Log.e(TAG, "Could not load body model", e)
+        onError("Body model failed to load: ${e.message}")
+        null
     }
 
-    private fun closeLandmarkers() {
+    fun close() {
         try { faceLandmarker?.close() } catch (_: Throwable) {}
         try { poseLandmarker?.close() } catch (_: Throwable) {}
         faceLandmarker = null
         poseLandmarker = null
     }
-
-    fun close() = closeLandmarkers()
 
     /** Called by CameraX for every frame (on the analysis thread). */
     fun analyze(image: ImageProxy) {
@@ -149,7 +128,17 @@ class FrameAnalyzer(
         } finally {
             image.close()
         }
-        if (bitmap != null) process(bitmap)
+        if (bitmap == null) return
+        try {
+            process(bitmap)
+        } catch (e: Throwable) {
+            // Never let a problem in one frame close the app; show it instead.
+            Log.e(TAG, "Frame analysis failed", e)
+            if (!reportedError) {
+                reportedError = true
+                onError("Analysis error: ${e.javaClass.simpleName}: ${e.message}")
+            }
+        }
     }
 
     private fun uprightBitmap(image: ImageProxy): Bitmap {
@@ -164,6 +153,10 @@ class FrameAnalyzer(
         return Bitmap.createBitmap(source, 0, 0, source.width, source.height, matrix, false)
     }
 
+    private fun trace(step: String) {
+        if (frameCount <= TRACED_FRAMES) CrashReporter.setStage(appContext, "Frame $frameCount: $step")
+    }
+
     private fun process(bitmap: Bitmap) {
         if (resetRequested) {
             resetRequested = false
@@ -174,63 +167,61 @@ class FrameAnalyzer(
             calibrationRequested = false
             faceEstimator.startCalibration()
         }
-        val face = faceLandmarker ?: return
-        val pose = poseLandmarker ?: return
+        val face = faceLandmarker
+        val pose = poseLandmarker
+        if (face == null && pose == null) return
 
+        frameCount++
         val start = SystemClock.uptimeMillis()
         val timestamp = max(start, lastTimestamp + 1)
         lastTimestamp = timestamp
-
-        val mpImage = BitmapImageBuilder(bitmap).build()
-        val results: Pair<FaceLandmarkerResult, PoseLandmarkerResult>? = try {
-            Pair(face.detectForVideo(mpImage, timestamp), pose.detectForVideo(mpImage, timestamp))
-        } catch (e: Throwable) {
-            Log.e(TAG, "Detection failed (gpu=$usingGpu)", e)
-            if (usingGpu) {
-                disableGpu()
-                createLandmarkers(preferGpu = false)
-            } else {
-                onError("Analysis failed: ${e.message}")
-            }
-            null
-        } finally {
-            mpImage.close()
-        }
-        if (results == null) return
-        val (faceResult, poseResult) = results
-        val elapsed = SystemClock.uptimeMillis() - start
-        if (usingGpu && !gpuConfirmed) {
-            gpuConfirmed = true
-            prefs.edit().putBoolean(KEY_GPU_PENDING, false).apply()
-            Log.i(TAG, "GPU confirmed working")
-        }
-
         val w = bitmap.width.toFloat()
         val h = bitmap.height.toFloat()
 
-        // Face
-        val faceLandmarks = faceResult.faceLandmarks().firstOrNull()
-        val facePoints = faceLandmarks?.map { Pt(it.x() * w, it.y() * h) }
+        val mpImage: MPImage = BitmapImageBuilder(bitmap).build()
+        var facePoints: List<Pt>? = null
         var faceScores: List<Score>? = null
-        if (faceLandmarks != null) {
-            val shapes = faceResult.faceBlendshapes().orElse(null)?.firstOrNull()
-            if (shapes != null) {
-                faceScores = faceEstimator.estimate(shapes.associate { it.categoryName() to it.score() })
+        var posePoints: List<Pt>? = null
+        try {
+            // Face
+            if (face != null) {
+                trace("face model")
+                val faceResult = face.detectForVideo(mpImage, timestamp)
+                val landmarks = faceResult.faceLandmarks().firstOrNull()
+                if (landmarks != null) {
+                    facePoints = landmarks.map { Pt(it.x() * w, it.y() * h) }
+                    val shapes = faceResult.faceBlendshapes().orElse(null)?.firstOrNull()
+                    if (shapes != null) {
+                        trace("face emotions")
+                        faceScores = faceEstimator.estimate(shapes.associate { it.categoryName() to it.score() })
+                    }
+                } else {
+                    faceEstimator.reset()
+                }
             }
-        } else {
-            faceEstimator.reset()
+            // Body
+            if (pose != null) {
+                trace("body model")
+                val poseResult = pose.detectForVideo(mpImage, timestamp)
+                posePoints = poseResult.landmarks().firstOrNull()
+                    ?.map { Pt(it.x() * w, it.y() * h, it.visibility().orElse(0f)) }
+            }
+        } finally {
+            mpImage.close()
         }
 
-        // Body
-        val poseLandmarks = poseResult.landmarks().firstOrNull()
-        val posePoints = poseLandmarks?.map { Pt(it.x() * w, it.y() * h, it.visibility().orElse(0f)) }
-        val body = if (posePoints != null) {
-            bodyEstimator.estimate(posePoints, timestamp)
-        } else {
-            bodyEstimator.reset()
-            BodyLanguageEstimator.Output(null, BodyLanguageEstimator.NO_BODY_HINT, null)
+        trace("body language")
+        val body = when {
+            pose == null -> BodyLanguageEstimator.Output(null, "Body model not available.", null)
+            posePoints != null -> bodyEstimator.estimate(posePoints, timestamp)
+            else -> {
+                bodyEstimator.reset()
+                BodyLanguageEstimator.Output(null, BodyLanguageEstimator.NO_BODY_HINT, null)
+            }
         }
+        val elapsed = SystemClock.uptimeMillis() - start
 
+        trace("drawing results")
         onResult(
             AnalysisResult(
                 imageWidth = bitmap.width,
@@ -243,8 +234,9 @@ class FrameAnalyzer(
                 calibrating = faceEstimator.isCalibrating,
                 calibrated = faceEstimator.isCalibrated,
                 inferenceMs = elapsed,
-                usingGpu = usingGpu,
+                usingGpu = false,
             )
         )
+        if (frameCount == TRACED_FRAMES + 1) CrashReporter.setStage(appContext, "Running normally")
     }
 }

@@ -2,6 +2,8 @@ package com.emotionlens.app
 
 import android.Manifest
 import android.app.AlertDialog
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
@@ -49,6 +51,7 @@ class MainActivity : ComponentActivity() {
     private var lensFacing = CameraSelector.LENS_FACING_BACK
     private var wasCalibrating = false
     private var cameraStarted = false
+    private var stickyError: String? = null
 
     private val permissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -61,6 +64,9 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
+        CrashReporter.install(this)
+        val crashReport = CrashReporter.takeReport(this)
+        CrashReporter.setStage(this, "Opening the screen")
         setContentView(R.layout.activity_main)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
@@ -89,12 +95,15 @@ class MainActivity : ComponentActivity() {
         // Load the AI models on the same background thread that analyses frames.
         analysisExecutor = Executors.newSingleThreadExecutor()
         analysisExecutor.execute {
+            CrashReporter.setStage(this, "Loading AI models")
             analyzer = FrameAnalyzer(
                 this,
                 onResult = { r -> runOnUiThread { showResult(r) } },
                 onError = { msg -> runOnUiThread { showError(msg) } },
             ).also { it.isFrontCamera = lensFacing == CameraSelector.LENS_FACING_FRONT }
         }
+
+        if (crashReport != null) showCrashReport(crashReport)
 
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) ==
             PackageManager.PERMISSION_GRANTED
@@ -197,6 +206,7 @@ class MainActivity : ComponentActivity() {
         analyzer?.isFrontCamera = lensFacing == CameraSelector.LENS_FACING_FRONT
         analyzer?.requestReset()
         try {
+            CrashReporter.setStage(this, "Starting camera")
             provider.unbindAll()
             provider.bindToLifecycle(this, selector, preview, analysis)
         } catch (e: Exception) {
@@ -216,6 +226,15 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun showResult(r: AnalysisResult) {
+        try {
+            updateScreen(r)
+        } catch (e: Exception) {
+            Log.e("EmotionLens", "Could not update screen", e)
+            showError("Display error: ${e.message}")
+        }
+    }
+
+    private fun updateScreen(r: AnalysisResult) {
         overlay.setResult(r)
         faceBars.setScores(r.faceScores, getString(R.string.no_face))
         bodyBars.setScores(r.bodyScores, r.bodyHint ?: getString(R.string.no_body))
@@ -231,6 +250,7 @@ class MainActivity : ComponentActivity() {
         }
 
         val hints = mutableListOf<String>()
+        stickyError?.let { hints.add(it) }
         if (r.calibrating) hints.add(getString(R.string.calibrating))
         if (r.bodyScores != null && r.bodyHint != null) hints.add(r.bodyHint)
         hintText.text = hints.joinToString("\n")
@@ -250,6 +270,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun showError(message: String) {
+        stickyError = message
         hintText.text = message
         hintText.visibility = View.VISIBLE
     }
@@ -275,6 +296,20 @@ class MainActivity : ComponentActivity() {
         ) {
             startCamera()
         }
+    }
+
+    /** Shows why the app closed last time, with a button to copy the details. */
+    private fun showCrashReport(report: String) {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.crash_title)
+            .setMessage(getString(R.string.crash_intro) + "\n\n" + report)
+            .setPositiveButton(R.string.crash_copy) { _, _ ->
+                val clipboard = getSystemService(ClipboardManager::class.java)
+                clipboard?.setPrimaryClip(ClipData.newPlainText("Emotion Lens crash report", report))
+                Toast.makeText(this, R.string.crash_copied, Toast.LENGTH_LONG).show()
+            }
+            .setNegativeButton(R.string.crash_close, null)
+            .show()
     }
 
     private fun showInfo() {
