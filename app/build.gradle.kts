@@ -17,6 +17,11 @@ android {
         targetSdk = 35
         versionCode = buildNumber
         versionName = "1.0.$buildNumber"
+
+        ndk {
+            // Real phones use ARM chips; leaving out PC chip types keeps the download small.
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+        }
     }
 
     buildTypes {
