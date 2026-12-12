@@ -37,13 +37,6 @@ jobs:
         with:
           gradle-version: '8.11.1'
 
-      # Keep the same signing key between builds, so new versions install over old ones.
-      - name: Reuse signing key
-        uses: actions/cache@v4
-        with:
-          path: ~/.android/debug.keystore
-          key: emotion-lens-debug-keystore-v1
-
       - name: Run logic tests and build APK
         env:
           BUILD_NUMBER: ${{ github.run_number }}
@@ -51,14 +44,14 @@ jobs:
 
       - name: Collect build info
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk EmotionLens.apk
+          cp app/build/outputs/apk/debug/app-debug.apk EmotionScanner.apk
           BT=$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)
           {
-            echo "APK size: $(du -h EmotionLens.apk | cut -f1)"
+            echo "APK size: $(du -h EmotionScanner.apk | cut -f1)"
             echo "--- native libraries ---"
-            unzip -l EmotionLens.apk | grep '\.so$' || true
+            unzip -l EmotionScanner.apk | grep '\.so$' || true
             echo "--- 16 KB page alignment check (build-tools $BT) ---"
-            "$ANDROID_HOME/build-tools/$BT/zipalign" -c -P 16 -v 4 EmotionLens.apk | grep -E '\.so|Verification' || true
+            "$ANDROID_HOME/build-tools/$BT/zipalign" -c -P 16 -v 4 EmotionScanner.apk | grep -E '\.so|Verification' || true
             echo "--- available tasks-vision versions ---"
             curl -s https://dl.google.com/android/maven2/com/google/mediapipe/tasks-vision/maven-metadata.xml \
               | grep -o '<version>[^<]*</version>' | tail -12 || true
@@ -67,19 +60,19 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: EmotionLens-apk
+          name: EmotionScanner-apk
           path: |
-            EmotionLens.apk
+            EmotionScanner.apk
             build-info.txt
 
       - name: Publish download
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="v1.0.${{ github.run_number }}"
-          gh release create "$TAG" EmotionLens.apk \
-            --title "Emotion Lens $TAG" \
-            --notes "Download **EmotionLens.apk** below on your Android phone and open it to install." \
+          TAG="v2.0.${{ github.run_number }}"
+          gh release create "$TAG" EmotionScanner.apk \
+            --title "Emotion Scanner $TAG" \
+            --notes "Download **EmotionScanner.apk** below on your Android phone and open it to install." \
             --latest
 
       # Saves a short build report to the "ci-build" branch (handy for checking errors).
@@ -113,7 +106,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: EmotionLens-apk
+          name: EmotionScanner-apk
 
       - name: Enable KVM
         run: |
@@ -130,19 +123,19 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated -camera-front emulated
           disable-animations: true
           script: |
-            adb install -r -g EmotionLens.apk
+            adb install -r -g EmotionScanner.apk
             adb logcat -c
-            adb shell am start -W -n com.emotionlens.app/.MainActivity
+            adb shell am start -W -n com.emotionscanner.app/com.emotionlens.app.MainActivity
             sleep 35
             adb exec-out screencap -p > screen1.png
             adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" > top1.txt || true
-            adb shell am force-stop com.emotionlens.app
-            adb shell am start -W -n com.emotionlens.app/.MainActivity
+            adb shell am force-stop com.emotionscanner.app
+            adb shell am start -W -n com.emotionscanner.app/com.emotionlens.app.MainActivity
             sleep 35
             adb exec-out screencap -p > screen.png
             adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" > top.txt || true
             adb logcat -d > logcat.txt
-            adb shell pidof com.emotionlens.app > pid.txt || echo "NOT RUNNING" > pid.txt
+            adb shell pidof com.emotionscanner.app > pid.txt || echo "NOT RUNNING" > pid.txt
 
       - name: Save results to the ci-results branch
         if: always()
@@ -161,4 +154,4 @@ jobs:
           gh auth setup-git
           git push -q -f "https://github.com/${{ github.repository }}.git" ci-results
           cd ..
-          if ! grep -q "emotionlens" out/top.txt; then echo "App is not on screen (crashed?)"; exit 1; fi
+          if ! grep -q "emotionscanner" out/top.txt; then echo "App is not on screen (crashed?)"; exit 1; fi
