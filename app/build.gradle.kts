@@ -12,15 +12,26 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.emotionlens.app"
+        // New app ID: installs as its own app, separate from the old "Emotion Lens".
+        applicationId = "com.emotionscanner.app"
         minSdk = 26
         targetSdk = 35
         versionCode = buildNumber
-        versionName = "1.0.$buildNumber"
+        versionName = "2.0.$buildNumber"
 
         ndk {
             // Real phones use ARM chips; leaving out PC chip types keeps the download small.
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+        }
+    }
+
+    // One permanent signing key for every build, so updates install over the previous version.
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
         }
     }
 

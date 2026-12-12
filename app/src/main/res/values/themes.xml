@@ -4,5 +4,5 @@
         <item name="android:windowBackground">@android:color/black</item>
         <item name="android:colorAccent">#FFD54F</item>
     </style>
-    <color name="ic_launcher_background">#3949AB</color>
+    <color name="ic_launcher_background">#00897B</color>
 </resources>

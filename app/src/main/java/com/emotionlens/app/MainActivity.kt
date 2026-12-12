@@ -320,7 +320,7 @@ class MainActivity : ComponentActivity() {
             .setMessage(getString(R.string.crash_intro) + "\n\n" + report)
             .setPositiveButton(R.string.crash_copy) { _, _ ->
                 val clipboard = getSystemService(ClipboardManager::class.java)
-                clipboard?.setPrimaryClip(ClipData.newPlainText("Emotion Lens crash report", report))
+                clipboard?.setPrimaryClip(ClipData.newPlainText("Emotion Scanner crash report", report))
                 Toast.makeText(this, R.string.crash_copied, Toast.LENGTH_LONG).show()
             }
             .setNegativeButton(R.string.crash_close, null)

@@ -1,4 +1,4 @@
-# Emotion Lens
+# Emotion Scanner
 
 An Android app that points the camera at a person and shows, live and in percentages:
 
@@ -11,13 +11,16 @@ Everything runs on the phone. No internet is needed and no images leave the devi
 
 1. On your Android phone, open this repository's **Releases** page (or
    `https://github.com/kinnuxp-lang/emotion-lens/releases/latest`).
-2. Tap **EmotionLens.apk** to download it.
+2. Tap **EmotionScanner.apk** to download it.
 3. Open the downloaded file. If Android asks, allow installing apps from this source
    (your browser or Files app), then tap **Install**.
-4. Open **Emotion Lens** and allow camera access.
+4. Open **Emotion Scanner** and allow camera access.
 
 Every time code is pushed to `main`, GitHub builds a new APK automatically
 (see the **Actions** tab) and publishes it as a new release.
+
+Every build is signed with the same key (`app/debug.keystore`), so a new version installs
+straight over the previous one.
 
 ## Using it
 

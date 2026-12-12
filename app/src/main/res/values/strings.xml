@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Emotion Lens</string>
+    <string name="app_name">Emotion Scanner</string>
     <string name="face_title">EMOTIONS (EKMAN)</string>
     <string name="muscles_title">FACE MUSCLES (FACS)</string>
     <string name="show_body">Show body</string>
