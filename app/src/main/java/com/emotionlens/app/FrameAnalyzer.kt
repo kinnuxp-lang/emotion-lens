@@ -181,6 +181,8 @@ class FrameAnalyzer(
         val mpImage: MPImage = BitmapImageBuilder(bitmap).build()
         var facePoints: List<Pt>? = null
         var faceScores: List<Score>? = null
+        var muscleScores: List<Score>? = null
+        var actionUnits: FloatArray? = null
         var posePoints: List<Pt>? = null
         try {
             // Face
@@ -189,14 +191,18 @@ class FrameAnalyzer(
                 val faceResult = face.detectForVideo(mpImage, timestamp)
                 val landmarks = faceResult.faceLandmarks().firstOrNull()
                 if (landmarks != null) {
-                    facePoints = landmarks.map { Pt(it.x() * w, it.y() * h) }
+                    // z (depth) comes on the same scale as x.
+                    val face3d = landmarks.map { P3(it.x() * w, it.y() * h, it.z() * w) }
+                    facePoints = face3d.map { Pt(it.x, it.y) }
                     val shapes = faceResult.faceBlendshapes().orElse(null)?.firstOrNull()
-                    if (shapes != null) {
-                        trace("face emotions")
-                        faceScores = faceEstimator.estimate(shapes.associate { it.categoryName() to it.score() })
-                    }
+                        ?.associate { it.categoryName() to it.score() } ?: emptyMap()
+                    trace("face muscles and emotions")
+                    val analysis = faceEstimator.estimate(shapes, face3d, timestamp)
+                    faceScores = analysis.emotions
+                    muscleScores = analysis.muscles
+                    actionUnits = analysis.actionUnits
                 } else {
-                    faceEstimator.reset()
+                    faceEstimator.onNoFace(timestamp)
                 }
             }
             // Body
@@ -229,6 +235,8 @@ class FrameAnalyzer(
                 facePoints = facePoints,
                 posePoints = posePoints,
                 faceScores = faceScores,
+                muscleScores = muscleScores,
+                actionUnits = actionUnits,
                 bodyScores = body.scores,
                 bodyHint = body.hint,
                 calibrating = faceEstimator.isCalibrating,

@@ -52,6 +52,9 @@ class MainActivity : ComponentActivity() {
     private var wasCalibrating = false
     private var cameraStarted = false
     private var stickyError: String? = null
+    /** Right-hand panel: facial muscles (true) or body language (false). */
+    private var showMuscles = true
+    private lateinit var panelButton: Button
 
     private val permissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -78,13 +81,21 @@ class MainActivity : ComponentActivity() {
         hintText = findViewById(R.id.hint)
         perfText = findViewById(R.id.perf)
         faceBars.title = getString(R.string.face_title)
-        bodyBars.title = getString(R.string.body_title)
+        bodyBars.title = getString(R.string.muscles_title)
+        bodyBars.labelFraction = 0.64f
         faceBars.setScores(null, getString(R.string.loading))
         bodyBars.setScores(null, getString(R.string.loading))
         applyInsets()
 
         findViewById<Button>(R.id.flipButton).setOnClickListener { flipCamera() }
         findViewById<Button>(R.id.infoButton).setOnClickListener { showInfo() }
+        panelButton = findViewById(R.id.panelButton)
+        panelButton.setOnClickListener {
+            showMuscles = !showMuscles
+            bodyBars.title = getString(if (showMuscles) R.string.muscles_title else R.string.body_title)
+            bodyBars.labelFraction = if (showMuscles) 0.64f else 0.40f
+            panelButton.setText(if (showMuscles) R.string.show_body else R.string.show_muscles)
+        }
         findViewById<Button>(R.id.neutralButton).apply {
             setOnClickListener {
                 analyzer?.requestCalibration()
@@ -237,7 +248,11 @@ class MainActivity : ComponentActivity() {
     private fun updateScreen(r: AnalysisResult) {
         overlay.setResult(r)
         faceBars.setScores(r.faceScores, getString(R.string.no_face))
-        bodyBars.setScores(r.bodyScores, r.bodyHint ?: getString(R.string.no_body))
+        if (showMuscles) {
+            bodyBars.setScores(r.muscleScores, getString(R.string.no_face_short))
+        } else {
+            bodyBars.setScores(r.bodyScores, r.bodyHint ?: getString(R.string.no_body))
+        }
 
         val face = r.faceScores?.maxByOrNull { it.value }
         val body = r.bodyScores?.maxByOrNull { it.value }

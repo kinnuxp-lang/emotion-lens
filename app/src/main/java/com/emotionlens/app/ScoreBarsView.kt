@@ -13,9 +13,19 @@ import android.view.View
 /** A titled list of labelled percentage bars, e.g. "FACE: Happy 72%, Sad 3%, ...". */
 class ScoreBarsView(context: Context, attrs: AttributeSet?) : View(context, attrs) {
 
-    companion object {
-        private const val ROWS = 7
-    }
+    /** Number of rows the panel makes room for. */
+    var rows: Int = 8
+        set(value) {
+            field = value
+            requestLayout()
+        }
+
+    /** Share of the width used for the labels. */
+    var labelFraction: Float = 0.40f
+        set(value) {
+            field = value
+            invalidate()
+        }
 
     var title: String = ""
         set(value) {
@@ -61,7 +71,7 @@ class ScoreBarsView(context: Context, attrs: AttributeSet?) : View(context, attr
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val desired = (titleHeight + ROWS * rowHeight + 4f * density).toInt()
+        val desired = (titleHeight + rows * rowHeight + 4f * density).toInt()
         setMeasuredDimension(
             MeasureSpec.getSize(widthMeasureSpec),
             resolveSize(desired, heightMeasureSpec),
@@ -86,7 +96,7 @@ class ScoreBarsView(context: Context, attrs: AttributeSet?) : View(context, attr
         }
 
         val best = scores.maxByOrNull { it.value }
-        val labelWidth = width * 0.40f
+        val labelWidth = width * labelFraction
         val percentWidth = 36f * density
         val barLeft = labelWidth
         val barRight = width - percentWidth - 4f * density
@@ -97,7 +107,18 @@ class ScoreBarsView(context: Context, attrs: AttributeSet?) : View(context, attr
             val top = titleHeight + i * rowHeight
             val baseline = top + rowHeight / 2f + labelPaint.textSize / 3f
             val isBest = s === best
-            canvas.drawText(s.label, 0f, baseline, if (isBest) labelBoldPaint else labelPaint)
+            val paint = if (isBest) labelBoldPaint else labelPaint
+            val room = labelWidth - 4f * density
+            val textWidth = paint.measureText(s.label)
+            if (textWidth > room && textWidth > 0f) {
+                // Squeeze long labels so they never run into the bar.
+                canvas.save()
+                canvas.scale(room / textWidth, 1f, 0f, baseline)
+                canvas.drawText(s.label, 0f, baseline, paint)
+                canvas.restore()
+            } else {
+                canvas.drawText(s.label, 0f, baseline, paint)
+            }
 
             val barTop = top + (rowHeight - barHeight) / 2f
             rect.set(barLeft, barTop, barRight, barTop + barHeight)

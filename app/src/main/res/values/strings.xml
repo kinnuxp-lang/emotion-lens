@@ -1,7 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Emotion Lens</string>
-    <string name="face_title">FACE</string>
+    <string name="face_title">EMOTIONS (EKMAN)</string>
+    <string name="muscles_title">FACE MUSCLES (FACS)</string>
+    <string name="show_body">Show body</string>
+    <string name="show_muscles">Show muscles</string>
+    <string name="no_face_short">No face found.</string>
     <string name="body_title">BODY LANGUAGE</string>
     <string name="loading">Starting camera and AI models…</string>
     <string name="no_face">No face found. Point the camera at someone\'s face (within about 2 m).</string>
@@ -23,5 +27,5 @@
     <string name="crash_close">Close</string>
     <string name="crash_copied">Report copied. Paste it in your chat with Claude.</string>
     <string name="info_title">How to read the numbers</string>
-    <string name="info_text">FACE: percentages show how closely the facial expression matches the typical look of each emotion (smile, raised brows, frown, wrinkled nose…).\n\nBODY LANGUAGE: percentages come from posture and movement: crossed arms, hands on hips, raised arms, hand on face, head down, shoulders up, and how restless the person is.\n\nThese are estimates of what the face and body are showing, not a reading of someone\'s mind. A polite smile can look happy, and crossed arms may just mean the person is cold.\n\nTips:\n• Good light, face the camera, within about 2 m for the face.\n• Step back so shoulders and arms are visible for body language.\n• Tap \"Set neutral face\" while the person keeps a relaxed face to tune it to them.\n• Everything runs on the phone; no images leave the device.</string>
+    <string name="info_text">EMOTIONS: Paul Ekman\'s seven basic emotions (happiness, sadness, anger, fear, surprise, disgust, contempt) plus neutral. Each is built from the facial muscle movements Ekman described, e.g. happiness = cheeks raised (AU6) + lip corners pulled up (AU12); surprise = brows up (AU1, AU2) + eyes wide (AU5) + jaw dropped (AU26).\n\nFACE MUSCLES (FACS): the live strength of each Action Unit: brows (AU1, AU2, AU4), eyelids (AU5, AU7), cheeks (AU6), nose (AU9), lips (AU10, AU12, AU14, AU15, AU20, AU23, AU24, AU25), chin (AU17) and jaw (AU26). On the face, each area lights up as its muscles move.\n\nThe app learns each person\'s relaxed face during the first few seconds. For best results, tap \"Set neutral face\" while the person keeps a relaxed face.\n\nBODY LANGUAGE (tap \"Show body\"): posture and movement such as crossed arms, hands on hips, raised arms, hand on face, head down and restlessness.\n\nThese show what the face and body are doing, not what someone truly feels: a polite smile still pulls the lip corners up.\n\nTips: good light, face the camera, within about 2 m. Everything runs on the phone; no images leave the device.</string>
 </resources>

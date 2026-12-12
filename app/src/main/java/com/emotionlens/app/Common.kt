@@ -54,6 +54,10 @@ data class AnalysisResult(
     val facePoints: List<Pt>?,
     val posePoints: List<Pt>?,
     val faceScores: List<Score>?,
+    /** The strongest facial muscle movements (FACS Action Units), for the panel. */
+    val muscleScores: List<Score>?,
+    /** Intensity of every Action Unit, in the order of FacialActionUnits.UNITS. */
+    val actionUnits: FloatArray?,
     val bodyScores: List<Score>?,
     val bodyHint: String?,
     val calibrating: Boolean,

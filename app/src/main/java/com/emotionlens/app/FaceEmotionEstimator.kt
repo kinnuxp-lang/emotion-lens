@@ -1,132 +1,126 @@
 package com.emotionlens.app
 
+import com.emotionlens.app.FacialActionUnits.Companion.AU1
+import com.emotionlens.app.FacialActionUnits.Companion.AU10
+import com.emotionlens.app.FacialActionUnits.Companion.AU12
+import com.emotionlens.app.FacialActionUnits.Companion.AU15
+import com.emotionlens.app.FacialActionUnits.Companion.AU17
+import com.emotionlens.app.FacialActionUnits.Companion.AU2
+import com.emotionlens.app.FacialActionUnits.Companion.AU20
+import com.emotionlens.app.FacialActionUnits.Companion.AU23
+import com.emotionlens.app.FacialActionUnits.Companion.AU24
+import com.emotionlens.app.FacialActionUnits.Companion.AU25
+import com.emotionlens.app.FacialActionUnits.Companion.AU26
+import com.emotionlens.app.FacialActionUnits.Companion.AU4
+import com.emotionlens.app.FacialActionUnits.Companion.AU5
+import com.emotionlens.app.FacialActionUnits.Companion.AU6
+import com.emotionlens.app.FacialActionUnits.Companion.AU7
+import com.emotionlens.app.FacialActionUnits.Companion.AU9
+import kotlin.math.max
+import kotlin.math.min
+
 /**
- * Turns MediaPipe's 52 facial "blendshape" scores (how much each facial muscle
- * movement is happening: smile, brow raise, nose wrinkle, ...) into emotion
- * percentages.
+ * Paul Ekman's seven basic emotions (plus neutral), built from facial muscle
+ * movements (FACS Action Units) the way EMFACS describes them:
  *
- * The mapping follows the Facial Action Coding System (FACS) used by
- * psychologists, e.g. happiness = cheek raise + lip-corner pull,
- * surprise = brows up + eyes wide + jaw drop, anger = brows down + lids
- * tightened + lips pressed.
- *
- * An optional "neutral face" calibration removes a person's resting
- * expression (some faces naturally look a little frowning or squinting).
+ *  Happiness  AU6 + AU12            cheeks raised, lip corners pulled up
+ *  Sadness    AU1 + AU4 + AU15      inner brows up and together, lip corners down
+ *  Surprise   AU1 + AU2 + AU5 + AU26  brows up, eyes wide, jaw dropped
+ *  Fear       AU1 + AU2 + AU4 + AU5 + AU20  brows up and together, eyes wide, lips stretched
+ *  Anger      AU4 + AU5/AU7 + AU23/AU24  brows down and together, glaring, lips pressed
+ *  Disgust    AU9 + AU10 (+AU15, AU17)  nose wrinkled, upper lip raised
+ *  Contempt   one-sided AU12/AU14      a lip corner raised on one side only
  */
 class FaceEmotionEstimator {
 
     companion object {
-        val LABELS = listOf("Happy", "Sad", "Angry", "Surprised", "Afraid", "Disgusted", "Neutral")
+        val LABELS = listOf("Happy", "Sad", "Angry", "Afraid", "Surprised", "Disgusted", "Contempt", "Neutral")
         val COLORS = intArrayOf(
             0xFFFFD54F.toInt(), // happy - yellow
             0xFF64B5F6.toInt(), // sad - blue
             0xFFE57373.toInt(), // angry - red
-            0xFFBA68C8.toInt(), // surprised - purple
             0xFF9575CD.toInt(), // afraid - violet
+            0xFFBA68C8.toInt(), // surprised - purple
             0xFF81C784.toInt(), // disgusted - green
+            0xFFFF8A65.toInt(), // contempt - orange
             0xFFB0BEC5.toInt(), // neutral - grey
         )
-        private const val CALIBRATION_FRAMES = 20
-        private const val SHARPNESS = 8f
+        private const val SHARPNESS = 7f
+        /** How many muscle rows to show. */
+        const val MUSCLE_ROWS = 8
     }
 
-    private var baseline: Map<String, Float> = emptyMap()
-    private var calibrationSums: MutableMap<String, Float>? = null
-    private var calibrationCount = 0
+    /** Emotions, the strongest muscle movements, and all muscle intensities. */
+    class Analysis(val emotions: List<Score>, val muscles: List<Score>, val actionUnits: FloatArray)
+
+    private val units = FacialActionUnits()
     private val smoother = Smoother(alpha = 0.35f)
 
-    val isCalibrating: Boolean get() = calibrationSums != null
-    val isCalibrated: Boolean get() = baseline.isNotEmpty()
+    val isCalibrating: Boolean get() = units.isCalibrating
+    val isCalibrated: Boolean get() = units.isCalibrated
 
-    /** Records the next ~20 frames as this person's neutral face. */
-    fun startCalibration() {
-        calibrationSums = HashMap()
-        calibrationCount = 0
+    /** Learns the current face as "neutral". */
+    fun startCalibration() = units.startCalibration()
+
+    fun clearCalibration() = units.clearCalibration()
+
+    fun reset() {
+        smoother.reset()
+        units.resetSmoothing()
     }
 
-    fun clearCalibration() {
-        baseline = emptyMap()
-        calibrationSums = null
+    fun onNoFace(timeMs: Long) {
+        smoother.reset()
+        units.onNoFace(timeMs)
     }
 
-    fun reset() = smoother.reset()
-
-    /** [blendshapes] maps blendshape name (e.g. "mouthSmileLeft") to a 0..1 score. */
-    fun estimate(blendshapes: Map<String, Float>): List<Score> {
-        collectCalibration(blendshapes)
-        val probabilities = smoother.update(softmax(rawScores(blendshapes), SHARPNESS))
-        return LABELS.mapIndexed { i, label -> Score(label, probabilities[i], COLORS[i]) }
-    }
-
-    private fun collectCalibration(b: Map<String, Float>) {
-        val sums = calibrationSums ?: return
-        for ((name, value) in b) sums[name] = (sums[name] ?: 0f) + value
-        calibrationCount++
-        if (calibrationCount >= CALIBRATION_FRAMES) {
-            baseline = sums.mapValues { (it.value / calibrationCount).coerceAtMost(0.6f) }
-            calibrationSums = null
-            smoother.reset()
-        }
+    /** [shapes]: MediaPipe expression scores by name; [face]: the 478 face points, if available. */
+    fun estimate(shapes: Map<String, Float>, face: List<P3>?, timeMs: Long): Analysis {
+        val au = units.update(shapes, face, timeMs)
+        val probabilities = smoother.update(softmax(rawScores(au.intensity, au.asymmetry), SHARPNESS))
+        val emotions = LABELS.mapIndexed { i, label -> Score(label, probabilities[i], COLORS[i]) }
+        val muscles = FacialActionUnits.UNITS.indices
+            .sortedByDescending { au.intensity[it] }
+            .take(MUSCLE_ROWS)
+            .map { i ->
+                val unit = FacialActionUnits.UNITS[i]
+                Score("${unit.code} ${unit.name}", au.intensity[i], unit.color)
+            }
+        return Analysis(emotions, muscles, au.intensity)
     }
 
     /** Raw 0..1 evidence for each emotion, in the order of [LABELS]. */
-    internal fun rawScores(b: Map<String, Float>): FloatArray {
-        fun v(name: String): Float {
-            val raw = b[name] ?: 0f
-            val base = baseline[name] ?: 0f
-            return ((raw - base) / (1f - base)).coerceIn(0f, 1f)
-        }
-        fun both(name: String) = (v(name + "Left") + v(name + "Right")) / 2f
+    internal fun rawScores(a: FloatArray, asymmetry: Float): FloatArray {
+        val smile = a[AU12]
+        val notSmiling = 1f - smile
+        val browsUp = max(a[AU1], a[AU2])
 
-        val smile = both("mouthSmile")          // AU12 lip corner puller
-        val cheekSquint = both("cheekSquint")   // AU6 cheek raiser
-        val frown = both("mouthFrown")          // AU15 lip corner depressor
-        val browInnerUp = v("browInnerUp")      // AU1 inner brow raiser
-        val browOuterUp = both("browOuterUp")   // AU2 outer brow raiser
-        val browDown = both("browDown")         // AU4 brow lowerer
-        val eyeWide = both("eyeWide")           // AU5 upper lid raiser
-        val eyeSquint = both("eyeSquint")       // AU7 lid tightener
-        val jawOpen = v("jawOpen")              // AU26/27 jaw drop
-        val stretch = both("mouthStretch")      // AU20 lip stretcher
-        val press = both("mouthPress")          // AU24 lip presser
-        val sneer = both("noseSneer")           // AU9 nose wrinkler
-        val upperLip = both("mouthUpperUp")     // AU10 upper lip raiser
-        val chinRaise = v("mouthShrugLower")    // AU17 chin raiser
+        val happy = smile * (0.8f + 0.2f * a[AU6])
 
-        // A real smile suppresses the "negative" emotions.
-        val smiling = ramp(smile, 0.2f, 0.5f)
-        val browsUp = maxOf(browInnerUp, browOuterUp)
+        val sad = (0.4f * a[AU15] +
+            0.3f * a[AU1] * (1f - 0.7f * a[AU2]) +
+            0.2f * a[AU4] +
+            0.1f * a[AU17]) * notSmiling
 
-        val happy = 0.8f * ramp(smile, 0.15f, 0.7f) + 0.2f * ramp(cheekSquint, 0.1f, 0.5f)
+        val surprised = (0.3f * a[AU1] + 0.3f * a[AU2] + 0.15f * a[AU5] +
+            0.25f * max(a[AU26], 0.6f * a[AU25])) *
+            (0.3f + 0.7f * ramp(browsUp, 0.1f, 0.4f)) * (1f - 0.7f * a[AU4]) * (1f - 0.5f * smile)
 
-        val sad = (0.4f * ramp(frown, 0.05f, 0.4f) +
-            0.25f * ramp(browInnerUp, 0.1f, 0.5f) * (1f - ramp(browOuterUp, 0.2f, 0.5f)) +
-            0.2f * ramp(chinRaise, 0.25f, 0.6f) +
-            0.15f * ramp(press, 0.3f, 0.7f)) * (1f - smiling)
+        val afraid = (0.25f * a[AU1] + 0.2f * a[AU4] + 0.25f * a[AU5] + 0.3f * a[AU20]) *
+            (0.3f + 0.7f * max(a[AU5], a[AU20])) * notSmiling
 
-        val angry = (0.5f * ramp(browDown, 0.15f, 0.6f) +
-            0.2f * ramp(eyeSquint, 0.35f, 0.75f) +
-            0.2f * ramp(press, 0.3f, 0.7f) +
-            0.1f * ramp(sneer, 0.1f, 0.4f)) * (1f - smiling)
+        val angry = (0.45f * a[AU4] + 0.15f * a[AU5] + 0.15f * a[AU7] + 0.25f * max(a[AU23], a[AU24])) *
+            (0.3f + 0.7f * a[AU4]) * (1f - 0.6f * a[AU1]) * notSmiling
 
-        // Jaw drop alone (e.g. talking) should not count as much as jaw + brows + eyes.
-        val surpriseGate = 0.4f + 0.6f * ramp(maxOf(browsUp, eyeWide), 0.1f, 0.4f)
-        val surprised = (0.45f * ramp(jawOpen, 0.15f, 0.6f) +
-            0.35f * ramp(browsUp, 0.15f, 0.6f) +
-            0.2f * ramp(eyeWide, 0.1f, 0.5f)) * surpriseGate * (1f - 0.5f * smiling)
+        val disgusted = (0.45f * a[AU9] + 0.35f * a[AU10] + 0.1f * a[AU15] + 0.1f * a[AU17]) *
+            (0.3f + 0.7f * max(a[AU9], a[AU10])) * (1f - 0.8f * smile)
 
-        val afraid = (0.35f * ramp(eyeWide, 0.1f, 0.5f) +
-            0.3f * ramp(stretch, 0.1f, 0.4f) +
-            0.2f * ramp(browInnerUp, 0.15f, 0.5f) +
-            0.15f * ramp(jawOpen, 0.1f, 0.4f)) * (1f - smiling)
+        // One-sided smile; a full, even smile is happiness instead.
+        val contempt = ramp(asymmetry, 0.15f, 0.5f) * (1f - 0.6f * min(1f, smile * 1.5f - asymmetry).coerceAtLeast(0f))
 
-        val disgusted = (0.5f * ramp(sneer, 0.1f, 0.45f) +
-            0.35f * ramp(upperLip, 0.1f, 0.45f) +
-            0.15f * ramp(frown, 0.1f, 0.4f)) * (1f - 0.7f * smiling)
+        val strongest = maxOf(happy, sad, angry, afraid, surprised, disgusted, contempt)
+        val neutral = 0.42f * (1f - strongest).coerceAtLeast(0f)
 
-        val strongest = maxOf(happy, sad, angry, surprised, afraid, disgusted)
-        val neutral = 0.45f * (1f - strongest).coerceAtLeast(0f)
-
-        return floatArrayOf(happy, sad, angry, surprised, afraid, disgusted, neutral)
+        return floatArrayOf(happy, sad, angry, afraid, surprised, disgusted, contempt, neutral)
     }
 }

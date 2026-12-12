@@ -1,6 +1,7 @@
 package com.emotionlens.app
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.PI
 import kotlin.math.sin
@@ -9,11 +10,12 @@ class EstimatorTest {
 
     // ---------------------------------------------------------------- face
 
+    /** Expression scores only (no face geometry). */
     private fun faceTop(shapes: Map<String, Float>): String {
         val est = FaceEmotionEstimator()
-        var scores: List<Score> = emptyList()
-        repeat(15) { scores = est.estimate(shapes) }
-        return scores.maxByOrNull { it.value }!!.label
+        var a: FaceEmotionEstimator.Analysis? = null
+        for (i in 0 until 15) a = est.estimate(shapes, null, 1000L + i * 33L)
+        return a!!.emotions.maxByOrNull { it.value }!!.label
     }
 
     private fun both(name: String, v: Float) = mapOf(name + "Left" to v, name + "Right" to v)
@@ -36,14 +38,168 @@ class EstimatorTest {
     @Test fun wrinkledNoseIsDisgusted() =
         assertEquals("Disgusted", faceTop(both("noseSneer", 0.6f) + both("mouthUpperUp", 0.5f)))
 
+    @Test fun oneSidedSmileIsContempt() =
+        assertEquals("Contempt", faceTop(mapOf("mouthSmileLeft" to 0.65f, "mouthDimpleLeft" to 0.4f)))
+
     @Test fun calibrationRemovesRestingFrown() {
         val grumpyRest = both("browDown", 0.55f) + both("mouthPress", 0.5f)
         val est = FaceEmotionEstimator()
         est.startCalibration()
-        repeat(25) { est.estimate(grumpyRest) }
-        var scores: List<Score> = emptyList()
-        repeat(15) { scores = est.estimate(grumpyRest) }
-        assertEquals("Neutral", scores.maxByOrNull { it.value }!!.label)
+        var t = 1000L
+        repeat(25) { est.estimate(grumpyRest, canonFace(), t); t += 33 }
+        var a: FaceEmotionEstimator.Analysis? = null
+        repeat(15) { a = est.estimate(grumpyRest, canonFace(), t); t += 33 }
+        assertEquals("Neutral", a!!.emotions.maxByOrNull { it.value }!!.label)
+    }
+
+    // ------------------------------------------- face muscles from geometry
+    // Google's canonical (reference) face; units are cm, y points up.
+
+    private val IOD = 6.3023f // distance between the eye centres
+
+    private val CANON = mapOf(
+        0 to P3(0.0000f, -3.4064f, 5.9795f),
+        1 to P3(0.0000f, -1.1269f, 7.4756f),
+        2 to P3(0.0000f, -2.0890f, 6.0583f),
+        10 to P3(0.0000f, 8.2618f, 4.4815f),
+        13 to P3(0.0000f, -3.9944f, 5.2195f),
+        14 to P3(0.0000f, -4.5424f, 5.4048f),
+        17 to P3(0.0000f, -5.3651f, 5.5354f),
+        33 to P3(-4.4459f, 2.6640f, 3.1734f),
+        46 to P3(-5.2533f, 3.8816f, 3.3632f),
+        50 to P3(-4.7655f, -0.7016f, 3.5346f),
+        55 to P3(-1.2209f, 4.1422f, 5.1060f),
+        61 to P3(-2.4562f, -4.3426f, 4.2839f),
+        98 to P3(-1.4056f, -1.7142f, 5.2411f),
+        107 to P3(-1.3956f, 5.0120f, 5.3160f),
+        133 to P3(-1.8564f, 2.5852f, 3.7579f),
+        145 to P3(-3.1772f, 2.2943f, 3.7757f),
+        152 to P3(0.0000f, -9.4034f, 4.2645f),
+        159 to P3(-3.1772f, 2.9641f, 3.8770f),
+        263 to P3(4.4459f, 2.6640f, 3.1734f),
+        276 to P3(5.2533f, 3.8816f, 3.3632f),
+        280 to P3(4.7655f, -0.7016f, 3.5346f),
+        285 to P3(1.2209f, 4.1422f, 5.1060f),
+        291 to P3(2.4562f, -4.3426f, 4.2839f),
+        327 to P3(1.4056f, -1.7142f, 5.2411f),
+        336 to P3(1.3956f, 5.0120f, 5.3160f),
+        362 to P3(1.8564f, 2.5852f, 3.7579f),
+        374 to P3(3.1772f, 2.2943f, 3.7757f),
+        386 to P3(3.1772f, 2.9641f, 3.8770f),
+    )
+
+    private fun canonFace(): MutableList<P3> {
+        val face = MutableList(478) { P3(0f, 0f, 0f) }
+        for ((i, p) in CANON) face[i] = p
+        return face
+    }
+
+    /** Moves points by fractions of the eye distance (dx: toward the person's left, dy: up). */
+    private fun MutableList<P3>.move(vararg idx: Int, dx: Float = 0f, dy: Float = 0f) {
+        for (i in idx) {
+            val p = this[i]
+            this[i] = P3(p.x + dx * IOD, p.y + dy * IOD, p.z)
+        }
+    }
+
+    /** 3 s of relaxed face (to learn neutral), then the expression. Returns top emotion + muscles. */
+    private fun express(expression: MutableList<P3>.() -> Unit): Pair<String, FloatArray> {
+        val est = FaceEmotionEstimator()
+        var t = 1000L
+        repeat(90) { est.estimate(emptyMap(), canonFace(), t); t += 33 }
+        var a: FaceEmotionEstimator.Analysis? = null
+        repeat(12) { a = est.estimate(emptyMap(), canonFace().apply(expression), t); t += 33 }
+        return a!!.emotions.maxByOrNull { it.value }!!.label to a!!.actionUnits
+    }
+
+    private fun au(units: FloatArray, index: Int) = units[index]
+
+    @Test fun relaxedFaceHasNoMuscleMovement() {
+        val (top, units) = express { }
+        assertEquals("Neutral", top)
+        assertTrue("all muscles near zero", units.all { it < 0.1f })
+    }
+
+    @Test fun browsUpEyesWideJawDropIsSurprise() {
+        val (top, u) = express {
+            move(107, 336, 46, 276, 55, 285, dy = 0.12f)
+            move(159, 386, dy = 0.03f); move(145, 374, dy = -0.01f)
+            move(14, 17, 152, dy = -0.30f); move(61, 291, dy = -0.105f) // corners follow the jaw a little
+        }
+        assertEquals("Surprised", top)
+        assertTrue(au(u, FacialActionUnits.AU1) > 0.6f && au(u, FacialActionUnits.AU2) > 0.6f)
+        assertTrue(au(u, FacialActionUnits.AU26) > 0.6f)
+    }
+
+    @Test fun lipCornersUpAndCheeksRaisedIsHappiness() {
+        val (top, u) = express {
+            move(61, dx = -0.1f, dy = 0.1f); move(291, dx = 0.1f, dy = 0.1f)
+            move(50, 280, dy = 0.05f)
+        }
+        assertEquals("Happy", top)
+        assertTrue(au(u, FacialActionUnits.AU12) > 0.8f && au(u, FacialActionUnits.AU6) > 0.4f)
+    }
+
+    @Test fun browsDownTogetherLipsPressedIsAnger() {
+        val (top, u) = express {
+            move(107, 336, 46, 276, dy = -0.06f)
+            move(55, dx = 0.04f, dy = -0.06f); move(285, dx = -0.04f, dy = -0.06f)
+            move(0, dy = -0.04f); move(17, dy = 0.04f)
+        }
+        assertEquals("Angry", top)
+        assertTrue(au(u, FacialActionUnits.AU4) > 0.8f && au(u, FacialActionUnits.AU24) > 0.5f)
+    }
+
+    @Test fun innerBrowsUpCornersDownIsSadness() {
+        val (top, u) = express {
+            move(107, 336, dy = 0.08f)
+            move(55, dx = 0.03f); move(285, dx = -0.03f)
+            move(61, 291, dy = -0.05f)
+        }
+        assertEquals("Sad", top)
+        assertTrue(au(u, FacialActionUnits.AU1) > 0.5f && au(u, FacialActionUnits.AU15) > 0.8f)
+    }
+
+    @Test fun noseWrinkledUpperLipUpIsDisgust() {
+        val (top, u) = express {
+            move(98, 327, dy = 0.05f)
+            move(0, dy = 0.04f)
+        }
+        assertEquals("Disgusted", top)
+        assertTrue(au(u, FacialActionUnits.AU9) > 0.8f && au(u, FacialActionUnits.AU10) > 0.5f)
+    }
+
+    @Test fun browsUpTogetherEyesWideLipsStretchedIsFear() {
+        val (top, u) = express {
+            move(107, 336, dy = 0.08f); move(46, 276, dy = 0.06f)
+            move(55, dx = 0.03f, dy = 0.04f); move(285, dx = -0.03f, dy = 0.04f)
+            move(159, 386, dy = 0.04f)
+            move(61, dx = -0.12f, dy = -0.028f); move(291, dx = 0.12f, dy = -0.028f)
+            move(14, 17, 152, dy = -0.08f)
+        }
+        assertEquals("Afraid", top)
+        assertTrue(au(u, FacialActionUnits.AU20) > 0.8f && au(u, FacialActionUnits.AU5) > 0.5f)
+    }
+
+    @Test fun oneLipCornerUpIsContempt() {
+        val (top, _) = express { move(61, dy = 0.1f) }
+        assertEquals("Contempt", top)
+    }
+
+    @Test fun headFurtherAwayGivesSameMuscles() {
+        // Same surprise expression at half the size (person twice as far away).
+        val est = FaceEmotionEstimator()
+        fun scaled(face: List<P3>) = face.map { P3(it.x * 0.5f, it.y * 0.5f, it.z * 0.5f) }
+        var t = 1000L
+        repeat(90) { est.estimate(emptyMap(), scaled(canonFace()), t); t += 33 }
+        var a: FaceEmotionEstimator.Analysis? = null
+        repeat(12) {
+            a = est.estimate(emptyMap(), scaled(canonFace().apply {
+                move(107, 336, 46, 276, 55, 285, dy = 0.12f); move(14, 17, 152, dy = -0.30f)
+                move(61, 291, dy = -0.105f)
+            }), t); t += 33
+        }
+        assertEquals("Surprised", a!!.emotions.maxByOrNull { it.value }!!.label)
     }
 
     // ---------------------------------------------------------------- body
